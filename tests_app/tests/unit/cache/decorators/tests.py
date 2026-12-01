@@ -173,6 +173,33 @@ class CacheResponseTest(TestCase):
         self.assertEqual(
             cache_response_decorator.cache.set.call_args_list[0][0][2], 10)
 
+    def test_should_use_timeout_from_each_view_list_cache_timeout_property(self):
+        """Sharing one decorator instance should read each view's timeout."""
+        cache_response_decorator = cache_response(timeout='list_cache_timeout')
+
+        class FirstView(views.APIView):
+            list_cache_timeout = 10
+
+            @cache_response_decorator
+            def get(self, request, *args, **kwargs):
+                return Response('Response from method 1')
+
+        class SecondView(views.APIView):
+            list_cache_timeout = 30
+
+            @cache_response_decorator
+            def get(self, request, *args, **kwargs):
+                return Response('Response from method 2')
+
+        with patch.object(cache_response_decorator.cache, 'set'):
+            FirstView().dispatch(request=self.request)
+            SecondView().dispatch(request=self.request)
+
+            self.assertEqual(
+                cache_response_decorator.cache.set.call_args_list[0][0][2], 10)
+            self.assertEqual(
+                cache_response_decorator.cache.set.call_args_list[1][0][2], 30)
+
     def test_should_return_response_from_cache_if_it_is_in_it(self):
         def key_func(**kwargs):
             return 'cache_response_key'
