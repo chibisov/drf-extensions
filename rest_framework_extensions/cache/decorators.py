@@ -127,7 +127,7 @@ class CacheResponse:
 
     def calculate_timeout(self, view_instance, **_):
         if isinstance(self.timeout, str):
-            self.timeout = getattr(view_instance, self.timeout)
+            return getattr(view_instance, self.timeout)
         return self.timeout
 
 
