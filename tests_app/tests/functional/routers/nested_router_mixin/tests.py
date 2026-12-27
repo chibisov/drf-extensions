@@ -1,7 +1,9 @@
+from django.db.models import F
 from django.test import override_settings
 
 from rest_framework.test import APITestCase
 
+from .views import GroupViewSet
 from .models import (
     NestedRouterMixinUserModel as UserModel,
     NestedRouterMixinGroupModel as GroupModel,
@@ -477,6 +479,13 @@ class NestedRouterMixinTestBehaviour__parent_viewset_lookup(APITestCase):
         response = self.client.get(url)
         msg = 'If user has no requested group it should return 404'
         self.assertEqual(response.status_code, 404, msg=msg)
+
+    def test_get_by_integer_parent_code(self):
+        view = GroupViewSet()
+        view.queryset = GroupModel.objects.annotate(user_code=F('user_groups__id'))
+        view.kwargs = {'parent_lookup_user_code': '1'}
+
+        self.assertEqual(list(view.get_queryset()), [self.groups['users']])
 
     def test_get_by_uuid_parent_field_expected_case(self):
         url = '/users-by-uuid/{user_code}/groups/'.format(
